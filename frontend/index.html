@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OTP Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #f7f6f3;
+      --surface:  #ffffff;
+      --border:   #e4e2dd;
+      --ink:      #1a1916;
+      --ink-2:    #6b6860;
+      --ink-3:    #b0aea8;
+      --accent:   #1a1916;
+      --ok:       #1a6641;
+      --ok-bg:    #eaf5ee;
+      --ok-b:     #b6dfc4;
+      --err:      #9b2626;
+      --err-bg:   #fdf0f0;
+      --err-b:    #f0c0c0;
+      --r:        10px;
+      --mono:     'IBM Plex Mono', monospace;
+      --sans:     'IBM Plex Sans', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: var(--sans);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    /* header */
+    .wordmark {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .12em;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .wordmark::before {
+      content: '';
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--ink-3);
+    }
+
+    /* card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 36px 32px 32px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+    .sub {
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.55;
+      margin-bottom: 28px;
+    }
+
+    hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+    label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-bottom: 7px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 15px;
+      padding: 11px 13px;
+      outline: none;
+      margin-bottom: 14px;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input:focus {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(26,25,22,.07);
+      background: var(--surface);
+    }
+    input::placeholder { color: var(--ink-3); }
+
+    #otp-input {
+      font-size: 28px;
+      letter-spacing: .35em;
+      text-align: center;
+      padding: 14px;
+    }
+
+    /* buttons */
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: .04em;
+      cursor: pointer;
+      transition: background .12s, transform .1s;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn:active:not(:disabled) { transform: scale(.99); }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    .btn-primary:hover:not(:disabled) { background: #333; }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--ink-2);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--ink-2);
+      color: var(--ink);
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--err-b);
+      color: var(--err);
+    }
+    .btn-danger:hover:not(:disabled) { background: var(--err-bg); }
+
+    /* loading spinner */
+    .btn .sp {
+      display: none;
+      width: 13px; height: 13px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .65s linear infinite;
+      margin: 0 auto;
+    }
+    .btn-ghost .sp, .btn-danger .sp {
+      border-color: rgba(0,0,0,.15);
+      border-top-color: var(--ink-2);
+    }
+    .btn.loading .sp  { display: block; }
+    .btn.loading .bt  { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* message banners */
+    .msg {
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.55;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .msg.show  { display: block; }
+    .msg.ok    { background: var(--ok-bg);  border: 1px solid var(--ok-b);  color: var(--ok);  }
+    .msg.err   { background: var(--err-bg); border: 1px solid var(--err-b); color: var(--err); }
+
+    /* steps */
+    .step { display: none; }
+    .step.on { display: block; }
+
+    /* user info table */
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 12px;
+      margin-bottom: 24px;
+    }
+    .info-table td {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .info-table tr:last-child td { border-bottom: none; }
+    .info-table .k { color: var(--ink-2); width: 38%; }
+    .info-table .v { color: var(--ink); word-break: break-all; }
+    .badge-on {
+      display: inline-block;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid var(--ok-b);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-family: var(--mono);
+    }
+
+    /* footer note */
+    .note {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      text-align: center;
+      margin-top: 20px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+<div class="shell">
+  <div class="wordmark">otp-login-demo</div>
+
+  <div class="card">
+
+    <!--Step 1: Request OTP -->
+    <div class="step on" id="s-request">
+      <h1>Sign in</h1>
+      <p class="sub">Enter your email and we'll send<br>a one-time code to your inbox.</p>
+
+      <div class="msg" id="m-request"></div>
+
+      <label for="email-in">Email address</label>
+      <input id="email-in" type="email" placeholder="you@example.com" autocomplete="email" />
+
+      <button class="btn btn-primary" id="b-request" onclick="requestOTP()">
+        <span class="sp"></span><span class="bt">Send code →</span>
+      </button>
+
+      <p class="note">Code is valid for 10 minutes · one-time use</p>
+    </div>
+
+    <!-- Step 2: Enter OTP -->
+    <div class="step" id="s-verify">
+      <h1>Check your inbox</h1>
+      <p class="sub" id="sent-label">Code sent.</p>
+
+      <div class="msg" id="m-verify"></div>
+
+      <label for="otp-input">6-digit code</label>
+      <input id="otp-input" type="text" placeholder="000000"
+        maxlength="6" inputmode="numeric" pattern="\d{6}"
+        autocomplete="one-time-code"
+        oninput="this.value=this.value.replace(/\D/g,'')" />
+
+      <button class="btn btn-primary" id="b-login" onclick="login()" style="margin-bottom:10px">
+        <span class="sp"></span><span class="bt">Verify & sign in →</span>
+      </button>
+      <button class="btn btn-ghost" onclick="back()">
+        <span class="sp"></span><span class="bt">← Use a different email</span>
+      </button>
+    </div>
+
+    <!-- Step 3: Logged in -->
+    <div class="step" id="s-in">
+      <h1>Signed in</h1>
+      <p class="sub">Your session is active.</p>
+
+      <div class="msg" id="m-logout"></div>
+
+      <table class="info-table" id="user-table"></table>
+
+      <button class="btn btn-danger" id="b-logout" onclick="logout()">
+        <span class="sp"></span><span class="bt">Sign out</span>
+      </button>
+    </div>
+
+  </div><!-- /.card -->
+</div><!-- /.shell -->
+
+<script>
+  const API  = 'http://localhost:3001/api';
+  let email_ = '';
+
+  /* Helpers */
+
+  const $  = id  => document.getElementById(id);
+  const go = id  => {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('on'));
+    $(id).classList.add('on');
+  };
+
+  function msg(id, text, type) {
+    const el = $(id);
+    el.textContent = text;
+    el.className = `msg ${type} show`;
+  }
+  function clearMsg(id) { $(id).className = 'msg'; }
+
+  function busy(btnId, on) {
+    const b = $(btnId);
+    b.disabled = on;
+    b.classList.toggle('loading', on);
+  }
+
+  function fmtDate(iso) {
+    return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function renderUser(u) {
+    $('user-table').innerHTML = `
+      <tr><td class="k">Email</td>   <td class="v">${u.email}</td></tr>
+      <tr><td class="k">Session</td> <td class="v">${u.loginId.split('-')[0]}…</td></tr>
+      <tr><td class="k">Signed in</td><td class="v">${fmtDate(u.loginAt)}</td></tr>
+      <tr><td class="k">Status</td>  <td class="v"><span class="badge-on">active</span></td></tr>`;
+  }
+
+  /* Session check on load */
+
+  (async () => {
+    try {
+      const r = await fetch(`${API}/auth/status`, { credentials: 'include' });
+      const d = await r.json();
+      if (d.loggedIn) { renderUser(d.user); go('s-in'); }
+    } catch (_) {}
+  })();
+
+  /* Request OTP */
+
+  async function requestOTP() {
+    clearMsg('m-request');
+    const e = $('email-in').value.trim();
+    if (!e) return msg('m-request', 'Please enter your email address.', 'err');
+
+    busy('b-request', true);
+    try {
+      const r = await fetch(`${API}/otp/request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: e }),
+        credentials: 'include',
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      email_ = e;
+      $('sent-label').textContent = `Code sent to ${e}. Check your inbox (and spam folder).`;
+      go('s-verify');
+    } catch (e) {
+      msg('m-request', e.message, 'err');
+    } finally {
+      busy('b-request', false);
+    }
+  }
+
+  /* ── Verify OTP & login ──────────────────────────── */
+
+  async function login() {
+    clearMsg('m-verify');
+    const otp = $('otp-input').value.trim();
+    if (otp.length !== 6) return msg('m-verify', 'Enter the 6-digit code from your email.', 'err');
+
+    busy('b-login', true);
+    try {
+      const r = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email_, otp }),
+        credentials: 'include',
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      $('otp-input').value = '';
+      renderUser(d.user);
+      go('s-in');
+    } catch (e) {
+      msg('m-verify', e.message, 'err');
+    } finally {
+      busy('b-login', false);
+    }
+  }
+
+  /* Logout */
+
+  async function logout() {
+    clearMsg('m-logout');
+    busy('b-logout', true);
+    try {
+      const r = await fetch(`${API}/auth/logout`, { method: 'POST', credentials: 'include' });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      $('email-in').value = '';
+      go('s-request');
+    } catch (e) {
+      msg('m-logout', e.message, 'err');
+    } finally {
+      busy('b-logout', false);
+    }
+  }
+
+  function back() { clearMsg('m-verify'); $('otp-input').value = ''; go('s-request'); }
+
+  /* Enter key */
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    if ($('s-request').classList.contains('on')) requestOTP();
+    else if ($('s-verify').classList.contains('on')) login();
+  });
+</script>
+</body>
+</html>
