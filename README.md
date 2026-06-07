@@ -1,1 +1,1 @@
-# Email-OTP-Login-Demo
+# Email OTP Login Demo
